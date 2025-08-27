@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+    # Laravel Application
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: foxcod-cms-app
+        restart: unless-stopped
+        working_dir: /var/www/html
+        volumes:
+            # Mount source code for live sync
+            - .:/var/www/html
+            # Use named volumes for specific directories to avoid permission issues
+            - storage_data:/var/www/html/storage
+            - bootstrap_cache:/var/www/html/bootstrap/cache
+            - database_data:/var/www/html/database
+            # Exclude vendor directory to prevent conflicts with container's version
+            - /var/www/html/vendor
+        networks:
+            - foxcod-network
+
+    # Nginx Web Server
+    nginx:
+        image: nginx:alpine
+        container_name: foxcod-cms-nginx
+        restart: unless-stopped
+        ports:
+            - "8000:80"
+        volumes:
+            - ./docker/nginx/conf.d:/etc/nginx/conf.d
+            - ./public:/var/www/html/public
+        networks:
+            - foxcod-network
+        depends_on:
+            - app
+
+networks:
+    foxcod-network:
+        driver: bridge
+
+volumes:
+    storage_data:
+        driver: local
+    bootstrap_cache:
+        driver: local
+    database_data:
+        driver: local
